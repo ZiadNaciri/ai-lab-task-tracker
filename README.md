@@ -1,6 +1,6 @@
-# Lab task tracker
+# Python To-Do CLI
 
-A small command-line to-do list written in Python. It needs Python 3 and no extra packages.
+Add, list, and complete tasks from the terminal. Tasks are saved between runs. The app uses Python 3's standard library.
 
 ```bash
 python3 tasks.py add "Try a local model"
