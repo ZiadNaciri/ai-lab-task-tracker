@@ -34,18 +34,21 @@ The model runs on the host laptop. Contributors connect from their own editor ov
 
 ### Host setup
 
-1. On the host, start LM Studio's server bound to `127.0.0.1:1234` and load the 3B model. In **Developer → Server Settings**, turn on API authentication. Create one [API token](https://lmstudio.ai/docs/developer/core/authentication) per contributor with inference access and model listing if needed. Keep model management and integrations disabled for contributor tokens.
+1. On the host, start LM Studio's server bound to `127.0.0.1:1234` and load the 3B model. In **Model Server → Server Settings**, turn on **Require Authentication**. Create one [API token](https://lmstudio.ai/docs/developer/core/authentication) per contributor and leave both MCP permissions set to **Deny**. LM Studio tokens grant general API access, so limit the paths at the proxy.
 2. On this lab's Windows + WSL NAT setup, run the [loopback bridge](scripts/lm-studio-wsl-bridge.py) in Ubuntu with `python3 scripts/lm-studio-wsl-bridge.py`. It forwards Ubuntu `127.0.0.1:1235` to Windows `127.0.0.1:1234` through WSL interop. Keep the bridge running while serving the model. If LM Studio and Tailscale run in the same OS, Serve can target the LM Studio loopback listener directly.
 3. In the [Tailscale access policy](https://tailscale.com/docs/features/sharing), allow each approved identity to reach only the lab endpoint on TCP port `8443`. If sharing the node with an external Tailscale user, check existing grants for broader access before sending the invitation. Then configure [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) in Ubuntu after enabling tailnet HTTPS if required.
 
    ```bash
-   sudo tailscale serve --bg --https=8443 http://127.0.0.1:1235
+   for api_path in /v1/models /v1/chat/completions /v1/responses; do
+     sudo tailscale serve --bg --https=8443 --set-path="$api_path" \
+       "http://127.0.0.1:1235$api_path"
+   done
    tailscale serve status
    ```
 
-4. From an approved second device, verify that a missing token gets an authentication error, a valid token lists the model, and a short prompt returns a response. Check that the collaborator identity has access only to the API port. Send connection details and tokens privately.
+4. From an approved second device, verify that a missing token gets an authentication error, a valid token lists the model, and a short prompt returns a response. Verify that `/api/v1/models` is unreachable through Serve and that the collaborator identity has access only to the API port. Send connection details and tokens privately.
 
-To stop sharing the API, run `sudo tailscale serve --bg --https=8443 off`. To remove one person's access, delete their token and remove their Tailscale grant or device share.
+To stop sharing the API, run `sudo tailscale serve --bg --https=8443 --set-path="$api_path" off` for each of the three paths above. To remove one person's access, revoke their token and remove their Tailscale grant or device share.
 
 ### Contributor setup
 
@@ -60,14 +63,14 @@ curl --fail-with-body --silent --show-error \
   https://lab.example.ts.net:8443/v1/models
 ```
 
-**VS Code with Continue.** Add this model to the `models` list in your private Continue configuration. Replace the URL and token placeholder locally, then select **AI Lab Qwen 3B** in Chat.
+**VS Code with Continue.** Add this model to the `models` list in your private Continue configuration. Replace the URL and set `AI_LAB_MODEL_TOKEN` in your user-level `~/.continue/.env`, then select **AI Lab Qwen 3B** in Chat.
 
 ```yaml
 - name: AI Lab Qwen 3B
   provider: openai
   model: qwen2.5-coder-3b-instruct
   apiBase: https://lab.example.ts.net:8443/v1
-  apiKey: YOUR_PRIVATE_LAB_TOKEN
+  apiKey: ${{ secrets.AI_LAB_MODEL_TOKEN }}
   roles:
     - chat
 ```
