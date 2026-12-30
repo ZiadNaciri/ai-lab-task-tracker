@@ -1,4 +1,4 @@
-# Python To-Do CLI
+# AI Lab Task Tracker
 
 Add, list, and complete tasks from the terminal. Tasks are saved between runs. The app uses Python 3's standard library.
 
