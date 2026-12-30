@@ -45,18 +45,31 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Keep a small local task list.")
     parser.add_argument("--file", type=Path, default=DEFAULT_FILE, help="Use a different task file")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("list", help="Show tasks")
+    list_tasks = commands.add_parser("list", help="Show tasks")
+    filters = list_tasks.add_mutually_exclusive_group()
+    filters.add_argument("--pending", dest="done_filter", action="store_const", const=False,
+                         help="Show unfinished tasks")
+    filters.add_argument("--done", dest="done_filter", action="store_const", const=True,
+                         help="Show completed tasks")
     add = commands.add_parser("add", help="Add a task")
     add.add_argument("title", help="Task description")
     done = commands.add_parser("done", help="Mark a task complete")
     done.add_argument("id", type=int, help="Task number")
+    reopen = commands.add_parser("reopen", help="Mark a task unfinished")
+    reopen.add_argument("id", type=int, help="Task number")
     args = parser.parse_args(argv)
     try:
         tasks = load_tasks(args.file)
         if args.command == "list":
-            if not tasks:
+            visible_tasks = tasks
+            if args.done_filter is not None:
+                visible_tasks = [task for task in tasks if task["done"] == args.done_filter]
+                if not visible_tasks:
+                    status = "completed" if args.done_filter else "pending"
+                    print(f"No {status} tasks.")
+            elif not tasks:
                 print("No tasks yet. Add one with: python3 tasks.py add 'Your task'")
-            for task in tasks:
+            for task in visible_tasks:
                 marker = "x" if task["done"] else " "
                 print(f"{task['id']}. [{marker}] {task['title']}")
         elif args.command == "add":
@@ -71,9 +84,10 @@ def main(argv=None):
             task = next((item for item in tasks if item["id"] == args.id), None)
             if task is None:
                 raise ValueError(f"Task {args.id} was not found")
-            task["done"] = True
+            task["done"] = args.command == "done"
             save_tasks(args.file, tasks)
-            print(f"Completed task {task['id']}: {task['title']}")
+            action = "Completed" if task["done"] else "Reopened"
+            print(f"{action} task {task['id']}: {task['title']}")
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

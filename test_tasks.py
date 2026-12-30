@@ -26,8 +26,21 @@ class TaskCliTests(unittest.TestCase):
 
     def test_missing_task_and_blank_title_do_not_write(self):
         self.assertNotEqual(self.run_cli("done", "7").returncode, 0)
+        self.assertNotEqual(self.run_cli("reopen", "7").returncode, 0)
         self.assertNotEqual(self.run_cli("add", "  ").returncode, 0)
         self.assertFalse(self.path.exists())
+
+    def test_filter_and_reopen_tasks_from_existing_file(self):
+        self.path.write_text(json.dumps([
+            {"id": 1, "title": "Review release", "done": True},
+            {"id": 2, "title": "Run demo", "done": False},
+        ]), encoding="utf-8")
+        self.assertEqual(self.run_cli("list", "--pending").stdout.strip(), "2. [ ] Run demo")
+        self.assertEqual(self.run_cli("list", "--done").stdout.strip(), "1. [x] Review release")
+        self.assertNotEqual(self.run_cli("list", "--pending", "--done").returncode, 0)
+        self.assertEqual(self.run_cli("reopen", "1").returncode, 0)
+        self.assertIn("1. [ ] Review release", self.run_cli("list", "--pending").stdout)
+        self.assertEqual(self.run_cli("list", "--done").stdout.strip(), "No completed tasks.")
 
     def test_bad_json_is_preserved(self):
         self.path.write_text("not json", encoding="utf-8")

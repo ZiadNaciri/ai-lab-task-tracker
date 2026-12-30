@@ -1,13 +1,17 @@
 # AI Lab Task Tracker
 
-Add, list, and complete tasks from the terminal. Tasks are saved between runs. The app uses Python 3's standard library.
+Add, filter, complete, and reopen tasks from the terminal. Tasks are saved between runs. The app uses Python 3's standard library.
 
 ```bash
 python3 tasks.py add "Try a local model"
-python3 tasks.py list
+python3 tasks.py list --pending
 python3 tasks.py done 1
+python3 tasks.py list --done
+python3 tasks.py reopen 1
 python3 -m unittest -v
 ```
+
+Run `python3 tasks.py list` to see all tasks.
 
 Tasks are saved in `~/.local/share/lab-tasks/tasks.json`. To try it without changing your real list, put `--file /tmp/lab-tasks-test.json` before the command. The app is designed for one user and one process at a time.
 
