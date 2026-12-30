@@ -17,10 +17,10 @@ try {
     $download = $stream.CopyToAsync([Console]::OpenStandardOutput())
     $index = [Threading.Tasks.Task]::WaitAny($upload, $download)
     if ($index -eq 0) {
-        $upload.GetAwaiter().GetResult()
+        [void]$upload.GetAwaiter().GetResult()
         $client.Client.Shutdown([Net.Sockets.SocketShutdown]::Send)
     }
-    $download.GetAwaiter().GetResult()
+    [void]$download.GetAwaiter().GetResult()
 } finally {
     $client.Dispose()
 }

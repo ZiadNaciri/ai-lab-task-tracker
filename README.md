@@ -85,4 +85,4 @@ env_key = "AI_LAB_MODEL_TOKEN"
 wire_api = "responses"
 ```
 
-Start a session with `codex -c 'model_provider="ai_lab"' -m qwen2.5-coder-3b-instruct`. The bridge has been tested with streaming responses from both API endpoints. Verify your client's connection with a short chat prompt before trying Codex agent tasks.
+Start a session with `codex -c 'model_provider="ai_lab"' -m qwen2.5-coder-3b-instruct`. A host-side test streamed responses from both inference endpoints through the bridge and temporary private Tailscale Serve routes. Verify your client's connection from a second device with a short chat prompt before trying Codex agent tasks.
