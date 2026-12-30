@@ -27,3 +27,59 @@ Both models ran in LM Studio on Windows on an Intel Core i7-8665U, with Q4_K_M q
 | Qwen2.5-Coder 7B Instruct | 237 | 71.8 s | 3.3 |
 
 Rates include prompt processing and request overhead. This was one run per model, and the 3B run overlapped the 7B download. Both returned a correct solution on this prompt. The comparison measures speed on a small task.
+
+## Use the lab model remotely
+
+The model runs on the host laptop. Contributors connect from their own editor over Tailscale using the private API URL, model ID, and individual API token supplied by the lab owner. Start with `qwen2.5-coder-3b-instruct` for short code questions and snippets.
+
+### Host setup
+
+1. On the host, start LM Studio's server bound to `127.0.0.1:1234` and load the 3B model. In **Developer → Server Settings**, turn on API authentication. Create one [API token](https://lmstudio.ai/docs/developer/core/authentication) per contributor with inference access and model listing if needed. Keep model management and integrations disabled for contributor tokens.
+2. On this lab's Windows + WSL NAT setup, run the [loopback bridge](scripts/lm-studio-wsl-bridge.py) in Ubuntu with `python3 scripts/lm-studio-wsl-bridge.py`. It forwards Ubuntu `127.0.0.1:1235` to Windows `127.0.0.1:1234` through WSL interop. Keep the bridge running while serving the model. If LM Studio and Tailscale run in the same OS, Serve can target the LM Studio loopback listener directly.
+3. In the [Tailscale access policy](https://tailscale.com/docs/features/sharing), allow each approved identity to reach only the lab endpoint on TCP port `8443`. If sharing the node with an external Tailscale user, check existing grants for broader access before sending the invitation. Then configure [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) in Ubuntu after enabling tailnet HTTPS if required.
+
+   ```bash
+   sudo tailscale serve --bg --https=8443 http://127.0.0.1:1235
+   tailscale serve status
+   ```
+
+4. From an approved second device, verify that a missing token gets an authentication error, a valid token lists the model, and a short prompt returns a response. Check that the collaborator identity has access only to the API port. Send connection details and tokens privately.
+
+To stop sharing the API, run `sudo tailscale serve --bg --https=8443 off`. To remove one person's access, delete their token and remove their Tailscale grant or device share.
+
+### Contributor setup
+
+Connect to Tailscale and replace the example URL with the one the lab owner gives you. Test it first from a Bash shell using a token obtained privately.
+
+```bash
+read -rsp 'Lab API token: ' AI_LAB_MODEL_TOKEN
+echo
+export AI_LAB_MODEL_TOKEN
+curl --fail-with-body --silent --show-error \
+  -H "Authorization: Bearer $AI_LAB_MODEL_TOKEN" \
+  https://lab.example.ts.net:8443/v1/models
+```
+
+**VS Code with Continue.** Add this model to the `models` list in your private Continue configuration. Replace the URL and token placeholder locally, then select **AI Lab Qwen 3B** in Chat.
+
+```yaml
+- name: AI Lab Qwen 3B
+  provider: openai
+  model: qwen2.5-coder-3b-instruct
+  apiBase: https://lab.example.ts.net:8443/v1
+  apiKey: YOUR_PRIVATE_LAB_TOKEN
+  roles:
+    - chat
+```
+
+**Codex CLI.** Add this provider to your user-level `~/.codex/config.toml`, using the actual URL and the token environment variable from the test above.
+
+```toml
+[model_providers.ai_lab]
+name = "AI Lab"
+base_url = "https://lab.example.ts.net:8443/v1"
+env_key = "AI_LAB_MODEL_TOKEN"
+wire_api = "responses"
+```
+
+Start a session with `codex -c 'model_provider="ai_lab"' -m qwen2.5-coder-3b-instruct`. The bridge has been tested with streaming responses from both API endpoints. Verify your client's connection with a short chat prompt before trying Codex agent tasks.
