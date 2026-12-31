@@ -15,6 +15,17 @@ Run `python3 tasks.py list` to see all tasks.
 
 Tasks are saved in `~/.local/share/lab-tasks/tasks.json`. To try it without changing your real list, put `--file /tmp/lab-tasks-test.json` before the command. The app is designed for one user and one process at a time.
 
+### Project labels
+
+Give a task a project label when you add it, or assign one to an existing task. Combine a project with `--pending` or `--done` to narrow the list. Project filters match regardless of capitalization.
+
+```bash
+python3 tasks.py add "Check the monitor" --project "AI Lab"
+python3 tasks.py list --project "AI Lab" --pending
+python3 tasks.py project 1 "AI Lab"
+python3 tasks.py project 1 --clear
+```
+
 In VS Code, open Continue, select a local model, attach `tasks.py` using `@`, and ask it to explain the code. Review suggestions before applying them.
 
 ## Local model demo

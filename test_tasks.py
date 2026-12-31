@@ -42,6 +42,31 @@ class TaskCliTests(unittest.TestCase):
         self.assertIn("1. [ ] Review release", self.run_cli("list", "--pending").stdout)
         self.assertEqual(self.run_cli("list", "--done").stdout.strip(), "No completed tasks.")
 
+    def test_project_labels_combine_with_status_filters(self):
+        self.assertEqual(self.run_cli("add", "Check service", "--project", " AI Lab ").returncode, 0)
+        self.assertEqual(self.run_cli("add", "Write README", "--project", "AI Lab").returncode, 0)
+        self.assertEqual(self.run_cli("add", "Update notes", "--project", "Research").returncode, 0)
+        self.assertEqual(self.run_cli("done", "2").returncode, 0)
+
+        self.assertEqual(self.run_cli("list", "--pending", "--project", "ai lab").stdout.strip(),
+                         "1. [ ] [AI Lab] Check service")
+        self.assertEqual(self.run_cli("list", "--done", "--project", "AI LAB").stdout.strip(),
+                         "2. [x] [AI Lab] Write README")
+
+    def test_assign_and_clear_project_on_existing_task(self):
+        existing_task = {"id": 7, "title": "Review release", "done": True}
+        self.path.write_text(json.dumps([existing_task]), encoding="utf-8")
+        self.assertNotEqual(self.run_cli("project", "7", "  ").returncode, 0)
+        self.assertNotEqual(self.run_cli("project", "7", "Research", "--clear").returncode, 0)
+        self.assertEqual(json.loads(self.path.read_text()), [existing_task])
+
+        self.assertEqual(self.run_cli("project", "7", "Research").returncode, 0)
+        self.assertEqual(self.run_cli("project", "7", "AI Lab").returncode, 0)
+        self.assertEqual(self.run_cli("list", "--project", "AI Lab").stdout.strip(),
+                         "7. [x] [AI Lab] Review release")
+        self.assertEqual(self.run_cli("project", "7", "--clear").returncode, 0)
+        self.assertEqual(json.loads(self.path.read_text()), [existing_task])
+
     def test_bad_json_is_preserved(self):
         self.path.write_text("not json", encoding="utf-8")
         self.assertNotEqual(self.run_cli("add", "A").returncode, 0)
